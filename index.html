@@ -165,9 +165,10 @@
 
   <script src="jquery-3.7.1.min.js"></script>
   <script src="chessboard-1.0.0.min.js"></script>
-  <script src="chess.min.js"></script>
 
-  <script>
+  <script type="module">
+    import { Chess } from './chess.min.js';
+
     const pieceNames = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
     function getPieceTheme(piece) {
       const color = piece[0] === 'w' ? 'white' : 'black';
@@ -187,12 +188,19 @@
     let isFlipped = false;
 
     const stockfish = new Worker('stockfish-19-lite-single.js');
-    stockfish.postMessage('uci');
+    stockfish.onerror = (err) => {
+      document.getElementById('status').innerText = 'Engine Error: ' + (err.message || 'Check console');
+    };
     stockfish.onmessage = (e) => {
-      if (e.data === 'uciok') {
+      const msg = String(e.data);
+      if (msg.includes('uciok') || msg.includes('readyok') || msg.includes('Stockfish')) {
         document.getElementById('status').innerText = 'Stockfish 19 Lite Ready.';
       }
     };
+    setTimeout(() => {
+      stockfish.postMessage('uci');
+      stockfish.postMessage('isready');
+    }, 300);
 
     function cpToWinPct(cp) {
       return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
@@ -207,7 +215,7 @@
         const turn = fen.split(' ')[1];
 
         stockfish.onmessage = (e) => {
-          const line = e.data;
+          const line = String(e.data);
           if (line.includes('score cp')) {
             const match = line.match(/score cp (-?\d+)/);
             if (match) {
@@ -260,12 +268,23 @@
 
     document.getElementById('analyze-btn').onclick = async () => {
       const pgn = document.getElementById('pgn-input').value.trim();
-      if (!game.load_pgn(pgn)) {
+      try {
+        if (typeof game.loadPgn === 'function') {
+          game.loadPgn(pgn);
+        } else if (!game.load_pgn(pgn)) {
+          throw new Error('Invalid PGN');
+        }
+      } catch (err) {
         alert('Invalid PGN! Please check the text and try again.');
         return;
       }
 
       const moves = game.history({ verbose: true });
+      if (!moves.length) {
+        alert('No moves found in PGN!');
+        return;
+      }
+
       game.reset();
       historyData = [];
       document.getElementById('analyze-btn').disabled = true;
