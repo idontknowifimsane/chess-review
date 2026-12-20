@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 560">
+  <rect width="560" height="560" rx="112" fill="#c49a2a"/>
+  <!-- Left page with rounded outer edge -->
+  <path d="M 262,135 L 118,170 C 103,173 98,185 98,200 L 98,385 C 98,400 103,410 118,412 L 262,438 Z" fill="#f2f2f2"/>
+  <!-- Right page with rounded outer edge -->
+  <path d="M 298,135 L 442,170 C 457,173 462,185 462,200 L 462,385 C 462,400 457,410 442,412 L 298,438 Z" fill="#f2f2f2"/>
+  <!-- Text lines on left page -->
+  <line x1="138" y1="245" x2="238" y2="230" stroke="#c49a2a" stroke-width="10" opacity="0.25" stroke-linecap="round"/>
+  <line x1="134" y1="293" x2="242" y2="280" stroke="#c49a2a" stroke-width="10" opacity="0.25" stroke-linecap="round"/>
+  <line x1="130" y1="341" x2="246" y2="330" stroke="#c49a2a" stroke-width="10" opacity="0.25" stroke-linecap="round"/>
+  <!-- Text lines on right page -->
+  <line x1="322" y1="230" x2="422" y2="245" stroke="#c49a2a" stroke-width="10" opacity="0.25" stroke-linecap="round"/>
+  <line x1="318" y1="280" x2="426" y2="293" stroke="#c49a2a" stroke-width="10" opacity="0.25" stroke-linecap="round"/>
+  <line x1="314" y1="330" x2="430" y2="341" stroke="#c49a2a" stroke-width="10" opacity="0.25" stroke-linecap="round"/>
+</svg>
