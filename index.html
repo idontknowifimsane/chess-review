@@ -2,42 +2,237 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Free Chess Game Review</title>
   <link rel="stylesheet" href="https://unpkg.com">
   <style>
-    body { font-family: system-ui, sans-serif; background: #1e1e1e; color: #fff; display: flex; gap: 24px; padding: 24px; }
-    #board-wrap { position: relative; width: 480px; height: 480px; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #262421;
+      color: #fff;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    /* Eval Bar + Board Container */
+    .stage {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+    #eval-bar-wrap {
+      width: 28px;
+      height: 480px;
+      background: #403d39;
+      border-radius: 4px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      border: 1px solid #1a1917;
+    }
+    #eval-fill {
+      width: 100%;
+      height: 50%;
+      background: #ffffff;
+      transition: height 0.3s ease;
+    }
+    #eval-text {
+      position: absolute;
+      width: 100%;
+      text-align: center;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 4px 0;
+      z-index: 2;
+    }
+    .eval-top { top: 0; color: #fff; }
+    .eval-bottom { bottom: 0; color: #111; }
+
+    #board-wrap {
+      position: relative;
+      width: 480px;
+      height: 480px;
+      user-select: none;
+    }
     #board { width: 100%; height: 100%; }
-    /* Use your custom board.png */
-    .board-b72b1 { background-image: url('assets/board.png') !important; background-size: cover !important; }
-    .white-1e1d7, .black-3c85d { background-color: transparent !important; }
-    /* Badge overlay on target square */
-    #badge { position: absolute; width: 28px; height: 28px; pointer-events: none; z-index: 10; display: none; transform: translate(34px, -6px); }
-    #sidebar { flex: 1; max-width: 420px; display: flex; flex-direction: column; gap: 12px; }
-    textarea { width: 100%; height: 140px; background: #2b2b2b; color: #fff; border: 1px solid #444; padding: 8px; }
-    button { padding: 10px 16px; background: #81b64c; color: #fff; border: none; font-weight: bold; cursor: pointer; border-radius: 4px; }
-    button:disabled { background: #555; cursor: not-allowed; }
-    .controls { display: flex; gap: 8px; }
-    #status { font-size: 14px; color: #aaa; }
-    #eval-box { font-size: 20px; font-weight: bold; }
+
+    /* Custom board.png & transparent squares */
+    .board-b72b1 {
+      background-image: url('assets/board.png') !important;
+      background-size: 100% 100% !important;
+      border: none !important;
+    }
+    .white-1e1d7, .black-3c85d {
+      background-color: transparent !important;
+    }
+    .highlight-move {
+      box-shadow: inset 0 0 0 100px rgba(255, 255, 51, 0.38);
+    }
+
+    /* Move rating SVG badge */
+    #badge {
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      pointer-events: none;
+      z-index: 20;
+      display: none;
+      transform: translate(38px, -4px);
+      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.6));
+    }
+
+    /* Sidebar */
+    #sidebar {
+      width: 400px;
+      max-width: 100%;
+      background: #211f1c;
+      border-radius: 8px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      border: 1px solid #363431;
+    }
+    h2 { margin: 0; font-size: 20px; display: flex; align-items: center; gap: 8px; }
+    textarea {
+      width: 100%;
+      height: 110px;
+      background: #181715;
+      color: #e0e0e0;
+      border: 1px solid #3c3a37;
+      border-radius: 6px;
+      padding: 10px;
+      font-family: monospace;
+      font-size: 12px;
+      resize: vertical;
+    }
+    .btn-row { display: flex; gap: 8px; }
+    button {
+      flex: 1;
+      padding: 10px 14px;
+      background: #81b64c;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    button:hover:not(:disabled) { background: #95c95c; }
+    button:disabled { background: #454340; color: #888; cursor: not-allowed; }
+    button.secondary { background: #363431; }
+    button.secondary:hover:not(:disabled) { background: #474541; }
+
+    #status { font-size: 13px; color: #aaa; min-height: 18px; }
+
+    /* Accuracy Cards */
+    .accuracy-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .acc-card {
+      background: #181715;
+      padding: 10px;
+      border-radius: 6px;
+      text-align: center;
+      border: 1px solid #333;
+    }
+    .acc-card span { display: block; font-size: 11px; color: #999; text-transform: uppercase; }
+    .acc-card strong { font-size: 22px; color: #fff; }
+
+    /* Move Review Box */
+    #review-box {
+      background: #181715;
+      border-radius: 6px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 58px;
+      border: 1px solid #333;
+    }
+    #review-icon { width: 30px; height: 30px; display: none; }
+    #review-title { font-weight: 700; font-size: 15px; }
+    #review-sub { font-size: 12px; color: #aaa; margin-top: 2px; }
+
+    /* Move List */
+    #move-list {
+      background: #181715;
+      border-radius: 6px;
+      padding: 8px;
+      height: 150px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: 36px 1fr 1fr;
+      gap: 4px;
+      font-size: 13px;
+      align-content: start;
+    }
+    .move-num { color: #777; padding: 4px; }
+    .move-cell {
+      padding: 4px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .move-cell:hover { background: #2c2a27; }
+    .move-cell.active { background: #45423d; font-weight: bold; }
+    .move-cell img { width: 16px; height: 16px; }
   </style>
 </head>
 <body>
 
-  <div id="board-wrap">
-    <div id="board"></div>
-    <img id="badge" src="" alt="Move Rating">
+  <div class="stage">
+    <div id="eval-bar-wrap">
+      <div id="eval-text" class="eval-top">0.0</div>
+      <div id="eval-fill"></div>
+    </div>
+    <div id="board-wrap">
+      <div id="board"></div>
+      <img id="badge" src="" alt="Rating">
+    </div>
   </div>
 
   <div id="sidebar">
-    <h2>Game Review</h2>
+    <h2>♟️ Free Game Review</h2>
     <textarea id="pgn-input" placeholder="Paste your PGN here..."></textarea>
-    <button id="analyze-btn">Analyze Game</button>
-    <div id="status">Ready.</div>
-    <div id="eval-box">Eval: 0.0 | Move: -</div>
-    <div class="controls">
-      <button id="prev-btn">◀ Prev</button>
-      <button id="next-btn">Next ▶</button>
+    <div class="btn-row">
+      <button id="analyze-btn">Start Review</button>
+      <button id="flip-btn" class="secondary" style="flex: 0 0 auto;">Flip</button>
+    </div>
+    <div id="status">Engine loading...</div>
+
+    <div class="accuracy-grid">
+      <div class="acc-card"><span>White Accuracy</span><strong id="white-acc">-</strong></div>
+      <div class="acc-card"><span>Black Accuracy</span><strong id="black-acc">-</strong></div>
+    </div>
+
+    <div id="review-box">
+      <img id="review-icon" src="" alt="">
+      <div>
+        <div id="review-title">Paste a PGN to begin</div>
+        <div id="review-sub">Powered by Stockfish 19 Lite</div>
+      </div>
+    </div>
+
+    <div id="move-list"></div>
+
+    <div class="btn-row">
+      <button id="start-btn" class="secondary">⏮</button>
+      <button id="prev-btn" class="secondary">◀ Prev</button>
+      <button id="next-btn" class="secondary">Next ▶</button>
+      <button id="end-btn" class="secondary">⏭</button>
     </div>
   </div>
 
@@ -46,116 +241,304 @@
   <script src="https://cloudflare.com"></script>
 
   <script>
+    // 1. Piece Theme -> assets/whiteking.png, assets/blackpawn.png, etc.
     const pieceNames = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
-    
-    // Maps 'wK' -> 'assets/whiteking.png'
     function getPieceTheme(piece) {
       const color = piece[0] === 'w' ? 'white' : 'black';
       const name = pieceNames[piece[1].toLowerCase()];
       return `assets/${color}${name}.png`;
     }
 
-    const board = Chessboard('board', { position: 'start', pieceTheme: getPieceTheme });
+    const board = Chessboard('board', {
+      position: 'start',
+      pieceTheme: getPieceTheme,
+      moveSpeed: 120
+    });
+
     const game = new Chess();
     let historyData = [];
     let currentMove = -1;
+    let isFlipped = false;
 
-    // Load Stockfish Worker from CDN blob to avoid CORS issues
-    let stockfish;
-    fetch('https://cloudflare.com')
-      .then(res => res.text())
-      .then(code => {
-        const blob = new Blob([code], { type: 'application/javascript' });
-        stockfish = new Worker(URL.createObjectURL(blob));
-      });
+    // 2. Load your local Stockfish 19 Lite Single Worker
+    const stockfish = new Worker('stockfish-19-lite-single.js');
+    stockfish.postMessage('uci');
+    stockfish.onmessage = (e) => {
+      if (e.data === 'uciok') {
+        document.getElementById('status').innerText = 'Stockfish 19 Lite Ready.';
+      }
+    };
 
-    function evaluateFen(fen, depth = 12) {
+    // Convert centipawns to Win % (Chess.com / Lichess formula)
+    function cpToWinPct(cp) {
+      return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
+    }
+
+    // Evaluate a FEN and get both score (in White cp) and best move UCI
+    function analyzePosition(fen, depth = 12) {
       return new Promise(resolve => {
-        let lastScore = 0;
+        let scoreCp = 0;
+        let isMate = false;
+        let mateIn = 0;
+        let bestMove = '';
+
+        const turn = fen.split(' ')[1]; // 'w' or 'b'
+
         stockfish.onmessage = (e) => {
           const line = e.data;
           if (line.includes('score cp')) {
             const match = line.match(/score cp (-?\d+)/);
-            if (match) lastScore = parseInt(match[1], 10) / 100;
+            if (match) {
+              isMate = false;
+              let raw = parseInt(match[1], 10);
+              scoreCp = (turn === 'w') ? raw : -raw;
+            }
           } else if (line.includes('score mate')) {
             const match = line.match(/score mate (-?\d+)/);
-            if (match) lastScore = parseInt(match[1], 10) > 0 ? 99 : -99;
+            if (match) {
+              isMate = true;
+              let rawMate = parseInt(match[1], 10);
+              mateIn = (turn === 'w') ? rawMate : -rawMate;
+              scoreCp = mateIn > 0 ? 10000 : -10000;
+            }
           }
-          if (line.startsWith('bestmove')) resolve(lastScore);
+          if (line.startsWith('bestmove')) {
+            bestMove = line.split(' ')[1];
+            resolve({ scoreCp, isMate, mateIn, bestMove });
+          }
         };
+
         stockfish.postMessage(`position fen ${fen}`);
         stockfish.postMessage(`go depth ${depth}`);
       });
     }
 
-    // Classify move based on centipawn drop (adjust SVG filenames to match yours)
-    function classifyMove(prevEval, currEval, isWhite) {
-      const diff = isWhite ? (prevEval - currEval) : (currEval - prevEval);
-      if (diff <= 0.1) return 'best.svg';
-      if (diff <= 0.5) return 'good.svg';
-      if (diff <= 1.0) return 'inaccuracy.svg';
-      if (diff <= 2.2) return 'mistake.svg';
-      return 'blunder.svg';
+    // Classify move into your 10 SVGs
+    function classifyMove({ moveIndex, playedUci, engineBestUci, prevCp, currCp, isWhite, prevWasBlunder }) {
+      const prevWin = isWhite ? cpToWinPct(prevCp) : (100 - cpToWinPct(prevCp));
+      const currWin = isWhite ? cpToWinPct(currCp) : (100 - cpToWinPct(currCp));
+      const winLoss = Math.max(0, prevWin - currWin);
+      const isBest = playedUci === engineBestUci;
+
+      // Accuracy for this single move (0-100)
+      const moveAcc = Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * winLoss) - 3.1669));
+
+      if (moveIndex < 6 && winLoss < 5) {
+        return { svg: 'book.svg', label: 'Book Move', acc: 100 };
+      }
+      // Brilliant: played engine's top move in a sharp/winning spot (non-trivial move after opening)
+      if (isBest && moveIndex >= 10 && currWin >= 65 && prevWin < 85 && Math.abs(currCp) > 180) {
+        return { svg: 'brilliant.svg', label: 'Brilliant!!', acc: 100 };
+      }
+      // Great: found the only good move in a critical position
+      if (isBest && moveIndex >= 6 && prevWin >= 45 && prevWin <= 75 && winLoss <= 1) {
+        return { svg: 'great.svg', label: 'Great Move!', acc: 100 };
+      }
+      if (isBest || winLoss <= 1.5) {
+        return { svg: 'best.svg', label: 'Best Move', acc: 100 };
+      }
+      if (winLoss <= 4) {
+        return { svg: 'excellent.svg', label: 'Excellent', acc: moveAcc };
+      }
+      if (winLoss <= 8) {
+        return { svg: 'good.svg', label: 'Good', acc: moveAcc };
+      }
+      if (prevWasBlunder && winLoss > 10) {
+        return { svg: 'miss.svg', label: 'Missed Win', acc: moveAcc };
+      }
+      if (winLoss <= 15) {
+        return { svg: 'inaccuracy.svg', label: 'Inaccuracy', acc: moveAcc };
+      }
+      if (winLoss <= 25) {
+        return { svg: 'mistake.svg', label: 'Mistake', acc: moveAcc };
+      }
+      return { svg: 'blunder.svg', label: 'Blunder', acc: moveAcc };
     }
 
+    // Run Full Review
     document.getElementById('analyze-btn').onclick = async () => {
       const pgn = document.getElementById('pgn-input').value.trim();
-      if (!game.load_pgn(pgn)) return alert('Invalid PGN!');
+      if (!game.load_pgn(pgn)) {
+        alert('Invalid PGN! Please check the text and try again.');
+        return;
+      }
 
       const moves = game.history({ verbose: true });
       game.reset();
       historyData = [];
       document.getElementById('analyze-btn').disabled = true;
 
-      let prevEval = await evaluateFen(game.fen());
+      let prevEval = await analyzePosition(game.fen(), 11);
+      let prevWasBlunder = false;
+      let whiteAccList = [];
+      let blackAccList = [];
 
       for (let i = 0; i < moves.length; i++) {
-        document.getElementById('status').innerText = `Analyzing move ${i + 1} of ${moves.length}...`;
+        document.getElementById('status').innerText = `Reviewing move ${i + 1} of ${moves.length}...`;
         const move = moves[i];
+        const playedUci = move.from + move.to + (move.promotion || '');
+
         game.move(move);
         const fen = game.fen();
-        
-        // Stockfish evaluates from side-to-move perspective; normalize to White
-        let rawEval = await evaluateFen(fen);
-        let whiteEval = game.turn() === 'w' ? rawEval : -rawEval;
+        const currEval = await analyzePosition(fen, 11);
 
-        const badge = classifyMove(prevEval, whiteEval, move.color === 'w');
-        historyData.push({ fen, move, eval: whiteEval, badge });
-        prevEval = whiteEval;
+        const isWhite = move.color === 'w';
+        const rating = classifyMove({
+          moveIndex: i,
+          playedUci,
+          engineBestUci: prevEval.bestMove,
+          prevCp: prevEval.scoreCp,
+          currCp: currEval.scoreCp,
+          isWhite,
+          prevWasBlunder
+        });
+
+        if (isWhite) whiteAccList.push(rating.acc);
+        else blackAccList.push(rating.acc);
+
+        prevWasBlunder = (rating.svg === 'blunder.svg' || rating.svg === 'mistake.svg');
+
+        historyData.push({
+          fen,
+          move,
+          evalObj: currEval,
+          bestMoveSuggestion: prevEval.bestMove,
+          rating
+        });
+
+        prevEval = currEval;
       }
 
-      document.getElementById('status').innerText = 'Analysis Complete!';
+      const avg = arr => arr.length ? (arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(1) + '%' : '-';
+      document.getElementById('white-acc').innerText = avg(whiteAccList);
+      document.getElementById('black-acc').innerText = avg(blackAccList);
+
+      renderMoveList();
+      document.getElementById('status').innerText = 'Review Complete!';
       document.getElementById('analyze-btn').disabled = false;
       goToMove(0);
     };
 
+    function renderMoveList() {
+      const list = document.getElementById('move-list');
+      list.innerHTML = '';
+      for (let i = 0; i < historyData.length; i += 2) {
+        const num = document.createElement('div');
+        num.className = 'move-num';
+        num.innerText = `${Math.floor(i / 2) + 1}.`;
+        list.appendChild(num);
+
+        list.appendChild(createMoveCell(i));
+        if (historyData[i + 1]) {
+          list.appendChild(createMoveCell(i + 1));
+        } else {
+          list.appendChild(document.createElement('div'));
+        }
+      }
+    }
+
+    function createMoveCell(idx) {
+      const d = historyData[idx];
+      const cell = document.createElement('div');
+      cell.className = 'move-cell';
+      cell.id = `move-cell-${idx}`;
+      cell.innerHTML = `<span>${d.move.san}</span><img src="assets/${d.rating.svg}" alt="">`;
+      cell.onclick = () => goToMove(idx);
+      return cell;
+    }
+
+    function updateEvalBar(evalObj) {
+      const fill = document.getElementById('eval-fill');
+      const text = document.getElementById('eval-text');
+
+      if (evalObj.isMate) {
+        const whiteWinning = evalObj.mateIn > 0;
+        fill.style.height = whiteWinning ? '100%' : '0%';
+        text.innerText = `M${Math.abs(evalObj.mateIn)}`;
+        text.className = whiteWinning ? 'eval-bottom' : 'eval-top';
+      } else {
+        const winPct = cpToWinPct(evalObj.scoreCp);
+        fill.style.height = `${Math.max(5, Math.min(95, winPct))}%`;
+        const pawns = (Math.abs(evalObj.scoreCp) / 100).toFixed(1);
+        text.innerText = pawns;
+        text.className = evalObj.scoreCp >= 0 ? 'eval-bottom' : 'eval-top';
+      }
+    }
+
     function goToMove(index) {
       if (index < -1 || index >= historyData.length) return;
       currentMove = index;
-      const badgeEl = document.getElementById('badge');
+
+      document.querySelectorAll('.move-cell').forEach(el => el.classList.remove('active'));
+      $('#board .square-55d63').removeClass('highlight-move');
+
+      const badge = document.getElementById('badge');
+      const revIcon = document.getElementById('review-icon');
+      const revTitle = document.getElementById('review-title');
+      const revSub = document.getElementById('review-sub');
 
       if (index === -1) {
         board.position('start');
-        badgeEl.style.display = 'none';
-        document.getElementById('eval-box').innerText = 'Eval: 0.0 | Start';
+        badge.style.display = 'none';
+        revIcon.style.display = 'none';
+        revTitle.innerText = 'Starting Position';
+        revSub.innerText = 'Use arrow keys or buttons to step through';
+        updateEvalBar({ scoreCp: 20, isMate: false });
         return;
       }
 
-      const data = historyData[index];
-      board.position(data.fen);
-      document.getElementById('eval-box').innerText = `Eval: ${data.eval.toFixed(2)} | ${data.move.san}`;
+      const d = historyData[index];
+      board.position(d.fen);
+      updateEvalBar(d.evalObj);
 
-      // Position badge on target square (e.g., 'e4')
-      const file = data.move.to.charCodeAt(0) - 97; // 0-7
-      const rank = 8 - parseInt(data.move.to[1], 10); // 0-7
-      badgeEl.src = `assets/${data.badge}`;
-      badgeEl.style.left = `${file * 60}px`;
-      badgeEl.style.top = `${rank * 60}px`;
-      badgeEl.style.display = 'block';
+      // Highlight squares
+      $(`#board .square-${d.move.from}`).addClass('highlight-move');
+      $(`#board .square-${d.move.to}`).addClass('highlight-move');
+
+      // Active move in list
+      const activeCell = document.getElementById(`move-cell-${index}`);
+      if (activeCell) {
+        activeCell.classList.add('active');
+        activeCell.scrollIntoView({ block: 'nearest' });
+      }
+
+      // Review card
+      revIcon.src = `assets/${d.rating.svg}`;
+      revIcon.style.display = 'block';
+      revTitle.innerText = `${d.move.san} is ${d.rating.label}`;
+      revSub.innerText = (d.rating.svg === 'best.svg' || d.rating.svg === 'brilliant.svg' || d.rating.svg === 'great.svg' || d.rating.svg === 'book.svg')
+        ? 'Great choice!'
+        : `Best move was ${d.bestMoveSuggestion}`;
+
+      // Position badge on target square (accounting for board flip)
+      let file = d.move.to.charCodeAt(0) - 97;
+      let rank = 8 - parseInt(d.move.to[1], 10);
+      if (isFlipped) {
+        file = 7 - file;
+        rank = 7 - rank;
+      }
+      badge.src = `assets/${d.rating.svg}`;
+      badge.style.left = `${file * 60}px`;
+      badge.style.top = `${rank * 60}px`;
+      badge.style.display = 'block';
     }
 
+    // Controls & Keyboard Navigation
+    document.getElementById('start-btn').onclick = () => goToMove(-1);
     document.getElementById('prev-btn').onclick = () => goToMove(currentMove - 1);
     document.getElementById('next-btn').onclick = () => goToMove(currentMove + 1);
+    document.getElementById('end-btn').onclick = () => goToMove(historyData.length - 1);
+    document.getElementById('flip-btn').onclick = () => {
+      isFlipped = !isFlipped;
+      board.flip();
+      goToMove(currentMove);
+    };
+
+    document.addEventListener('keydown', (e) => {
+      if (document.activeElement.tagName === 'TEXTAREA') return;
+      if (e.key === 'ArrowLeft') goToMove(currentMove - 1);
+      if (e.key === 'ArrowRight') goToMove(currentMove + 1);
+    });
   </script>
 </body>
 </html>
