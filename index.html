@@ -19,7 +19,6 @@
       flex-wrap: wrap;
     }
 
-    /* Eval Bar + Board Container */
     .stage {
       display: flex;
       gap: 10px;
@@ -63,7 +62,6 @@
     }
     #board { width: 100%; height: 100%; }
 
-    /* Custom board.png & transparent squares */
     .board-b72b1 {
       background-image: url('assets/board.png') !important;
       background-size: 100% 100% !important;
@@ -76,7 +74,6 @@
       box-shadow: inset 0 0 0 100px rgba(255, 255, 51, 0.38);
     }
 
-    /* Move rating SVG badge */
     #badge {
       position: absolute;
       width: 26px;
@@ -88,7 +85,6 @@
       filter: drop-shadow(0 2px 3px rgba(0,0,0,0.6));
     }
 
-    /* Sidebar */
     #sidebar {
       width: 400px;
       max-width: 100%;
@@ -133,7 +129,6 @@
 
     #status { font-size: 13px; color: #aaa; min-height: 18px; }
 
-    /* Accuracy Cards */
     .accuracy-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -149,7 +144,6 @@
     .acc-card span { display: block; font-size: 11px; color: #999; text-transform: uppercase; }
     .acc-card strong { font-size: 22px; color: #fff; }
 
-    /* Move Review Box */
     #review-box {
       background: #181715;
       border-radius: 6px;
@@ -164,7 +158,6 @@
     #review-title { font-weight: 700; font-size: 15px; }
     #review-sub { font-size: 12px; color: #aaa; margin-top: 2px; }
 
-    /* Move List */
     #move-list {
       background: #181715;
       border-radius: 6px;
@@ -241,7 +234,6 @@
   <script src="https://cloudflare.com"></script>
 
   <script>
-    // 1. Piece Theme -> assets/whiteking.png, assets/blackpawn.png, etc.
     const pieceNames = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
     function getPieceTheme(piece) {
       const color = piece[0] === 'w' ? 'white' : 'black';
@@ -260,7 +252,6 @@
     let currentMove = -1;
     let isFlipped = false;
 
-    // 2. Load your local Stockfish 19 Lite Single Worker
     const stockfish = new Worker('stockfish-19-lite-single.js');
     stockfish.postMessage('uci');
     stockfish.onmessage = (e) => {
@@ -269,12 +260,10 @@
       }
     };
 
-    // Convert centipawns to Win % (Chess.com / Lichess formula)
     function cpToWinPct(cp) {
       return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
     }
 
-    // Evaluate a FEN and get both score (in White cp) and best move UCI
     function analyzePosition(fen, depth = 12) {
       return new Promise(resolve => {
         let scoreCp = 0;
@@ -282,7 +271,7 @@
         let mateIn = 0;
         let bestMove = '';
 
-        const turn = fen.split(' ')[1]; // 'w' or 'b'
+        const turn = fen.split(' ')[1];
 
         stockfish.onmessage = (e) => {
           const line = e.data;
@@ -313,24 +302,20 @@
       });
     }
 
-    // Classify move into your 10 SVGs
     function classifyMove({ moveIndex, playedUci, engineBestUci, prevCp, currCp, isWhite, prevWasBlunder }) {
       const prevWin = isWhite ? cpToWinPct(prevCp) : (100 - cpToWinPct(prevCp));
       const currWin = isWhite ? cpToWinPct(currCp) : (100 - cpToWinPct(currCp));
       const winLoss = Math.max(0, prevWin - currWin);
       const isBest = playedUci === engineBestUci;
 
-      // Accuracy for this single move (0-100)
       const moveAcc = Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * winLoss) - 3.1669));
 
       if (moveIndex < 6 && winLoss < 5) {
         return { svg: 'book.svg', label: 'Book Move', acc: 100 };
       }
-      // Brilliant: played engine's top move in a sharp/winning spot (non-trivial move after opening)
       if (isBest && moveIndex >= 10 && currWin >= 65 && prevWin < 85 && Math.abs(currCp) > 180) {
         return { svg: 'brilliant.svg', label: 'Brilliant!!', acc: 100 };
       }
-      // Great: found the only good move in a critical position
       if (isBest && moveIndex >= 6 && prevWin >= 45 && prevWin <= 75 && winLoss <= 1) {
         return { svg: 'great.svg', label: 'Great Move!', acc: 100 };
       }
@@ -355,7 +340,6 @@
       return { svg: 'blunder.svg', label: 'Blunder', acc: moveAcc };
     }
 
-    // Run Full Review
     document.getElementById('analyze-btn').onclick = async () => {
       const pgn = document.getElementById('pgn-input').value.trim();
       if (!game.load_pgn(pgn)) {
@@ -491,18 +475,15 @@
       board.position(d.fen);
       updateEvalBar(d.evalObj);
 
-      // Highlight squares
       $(`#board .square-${d.move.from}`).addClass('highlight-move');
       $(`#board .square-${d.move.to}`).addClass('highlight-move');
 
-      // Active move in list
       const activeCell = document.getElementById(`move-cell-${index}`);
       if (activeCell) {
         activeCell.classList.add('active');
         activeCell.scrollIntoView({ block: 'nearest' });
       }
 
-      // Review card
       revIcon.src = `assets/${d.rating.svg}`;
       revIcon.style.display = 'block';
       revTitle.innerText = `${d.move.san} is ${d.rating.label}`;
@@ -510,7 +491,6 @@
         ? 'Great choice!'
         : `Best move was ${d.bestMoveSuggestion}`;
 
-      // Position badge on target square (accounting for board flip)
       let file = d.move.to.charCodeAt(0) - 97;
       let rank = 8 - parseInt(d.move.to[1], 10);
       if (isFlipped) {
@@ -523,7 +503,6 @@
       badge.style.display = 'block';
     }
 
-    // Controls & Keyboard Navigation
     document.getElementById('start-btn').onclick = () => goToMove(-1);
     document.getElementById('prev-btn').onclick = () => goToMove(currentMove - 1);
     document.getElementById('next-btn').onclick = () => goToMove(currentMove + 1);
